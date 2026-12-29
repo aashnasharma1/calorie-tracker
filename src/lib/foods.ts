@@ -4,11 +4,14 @@ import type { FoodItem, FoodUnit, Nutrients } from "./nutrients";
 // Sources: USDA FoodData Central and Indian Food Composition Tables (IFCT 2017);
 // home-cooked dishes are typical-recipe approximations, so treat them as estimates.
 
+type N = number | undefined;
+
 type Row = [
   id: string,
   name: string,
   // kcal, protein, carbs, sugar, fiber, fat, satFat, sodium, potassium, calcium, iron, vitaminC
-  v: [number, number, number, number, number, number, number, number, number, number, number, number],
+  // (undefined = not known: it is left out rather than shown as 0)
+  v: [number, number, number, N, N, number, N, N, N, N, N, N],
   units: [string, number][],
   extra?: Nutrients,
   basis?: "g" | "ml",
@@ -147,6 +150,12 @@ const ROWS: Row[] = [
   ["pizza", "Pizza, cheese", [266, 11.4, 33, 3.6, 2.3, 9.7, 4.5, 598, 172, 188, 2.4, 0], [["1 slice", 107]], { cholesterol: 17 }],
   ["veg-burger", "Veg burger", [240, 7, 32, 5, 3, 9.5, 2.5, 520, 230, 70, 2, 2], [["1 burger", 150]]],
   ["fries", "French fries", [312, 3.4, 41.4, 0.3, 3.8, 14.7, 2.3, 210, 579, 18, 0.8, 4.7], [["1 medium", 117]]],
+  // California Burrito (India), Crispy Peri Peri Chicken + Cilantro Rice, Regular. 1 burrito = 400 g.
+  // kcal, protein, carbs, fat from the outlet's listing (632 kcal, 30.8 P, 84.2 C, 22.2 F per burrito).
+  // The chain publishes no other values: sugar, fiber, sat fat, sodium, minerals, vitamin C and
+  // cholesterol are ingredient-based estimates (per burrito ≈ 5 g sugar, 6 g fiber, 7 g sat fat,
+  // 1400 mg sodium, 550 mg potassium, 150 mg calcium, 3.5 mg iron, 8 mg vit C, 70 mg cholesterol).
+  ["regular-burrito", "California Burrito – Crispy Peri Peri Chicken, Cilantro Rice (Regular)", [158, 7.7, 21.05, 1.25, 1.5, 5.55, 1.75, 350, 137.5, 37.5, 0.875, 2], [["1 burrito", 400]], { cholesterol: 17.5 }],
   ["veg-sandwich", "Veg sandwich (grilled)", [220, 7, 30, 4, 3, 8, 3.5, 480, 200, 100, 1.5, 6], [["1 sandwich", 150]]],
 
   // Drinks (per 100 ml)
@@ -167,7 +176,9 @@ export const BUILTIN_FOODS: FoodItem[] = ROWS.map(([id, name, v, units, extra, b
     name,
     source: "builtin",
     basis: basis ?? "g",
-    per100: { calories, protein, carbs, sugar, fiber, fat, satFat, sodium, potassium, calcium, iron, vitaminC, ...extra },
+    per100: Object.fromEntries(
+      Object.entries({ calories, protein, carbs, sugar, fiber, fat, satFat, sodium, potassium, calcium, iron, vitaminC, ...extra }).filter(([, x]) => x !== undefined),
+    ) as Nutrients,
     units: u,
   };
 });
